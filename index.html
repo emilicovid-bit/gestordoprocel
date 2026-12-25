@@ -689,7 +689,7 @@ table.tbl .r{background:var(--calc);font-weight:700}
 
 <!-- VISTA: EJERCICIO -->
 <div id="view-ejercicio" style="display:none">
-  <div class="topbar"><h2>🏃 Prescripción de ejercicio</h2><div class="topbar-actions"><button class="btn-primary" onclick="calcularTodo()">▶ Calcular</button></div></div>
+  <div class="topbar"><h2>🏃 Prescripción de ejercicio</h2><div class="topbar-actions"><button class="btn-primary" onclick="calcularTodo()">▶ Calcular</button><button onclick="imprimirHojaEj()">🖨 Hoja del paciente</button><button onclick="descargarHojaEj()">⬇ Hoja Word</button></div></div>
   <div class="card">
     <div class="card-head"><div class="card-title">Parámetros</div></div>
     <div class="card-body">
@@ -699,12 +699,24 @@ table.tbl .r{background:var(--calc);font-weight:700}
           <div style="display:flex;gap:6px"><input id="ej-pas" class="inp-yellow" type="number" placeholder="PAS"><input id="ej-pad" class="inp-yellow" type="number" placeholder="PAD"></div>
         </div>
         <div class="field-group"><label>Objetivo ejercicio</label>
-          <select id="ej-obj"><option value="integral" selected>Integral metabólico</option><option value="glucemia">Control glucémico</option><option value="perdida">Pérdida de grasa</option><option value="fuerza">Preservación muscular</option><option value="cardio">Salud cardiovascular</option></select>
+          <select id="ej-obj" onchange="guardarEj()"><option value="integral" selected>Integral metabólico</option><option value="glucemia">Control glucémico</option><option value="perdida">Pérdida de grasa</option><option value="fuerza">Preservación muscular</option><option value="cardio">Salud cardiovascular y capacidad aeróbica</option><option value="presion">Presión arterial</option><option value="central">Grasa abdominal</option><option value="animo">Calidad de vida y ánimo</option></select>
         </div>
-        <div class="field-group"><label>Betabloqueador</label><select id="ej-beta"><option value="no">No</option><option value="si">Sí</option></select></div>
-        <div class="field-group"><label>Complicaciones DM</label><select id="ej-compl"><option value="no">No</option><option value="si">Sí, sin especificar</option><option value="rdp">Retinopatía proliferativa o no proliferativa grave</option><option value="np">Neuropatía periférica</option><option value="na">Neuropatía autonómica</option><option value="pie">Úlcera o lesión en el pie</option></select></div>
-        <div class="field-group"><label>Nivel actual</label><select id="ej-nivel"><option value="sedentario">Sedentario</option><option value="bajo">Bajo</option><option value="moderado" selected>Moderado</option><option value="activo">Activo</option></select></div>
+        <div class="field-group"><label>Betabloqueador</label><select id="ej-beta" onchange="guardarEj()"><option value="no">No</option><option value="si">Sí</option></select></div>
+        <div class="field-group"><label>Complicaciones DM</label><select id="ej-compl" onchange="guardarEj()"><option value="no">No</option><option value="si">Sí, sin especificar</option><option value="rdp">Retinopatía proliferativa o no proliferativa grave</option><option value="np">Neuropatía periférica</option><option value="na">Neuropatía autonómica</option><option value="pie">Úlcera o lesión en el pie</option></select></div>
+        <div class="field-group"><label>Nivel actual</label><select id="ej-nivel" onchange="guardarEj()"><option value="sedentario">Sedentario</option><option value="bajo">Bajo</option><option value="moderado" selected>Moderado</option><option value="activo">Activo</option></select></div>
       </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div class="card-title">¿Puede hacer ejercicio hoy?</div></div>
+    <div class="card-body">
+      <div class="g4">
+        <div class="field-group"><label>Glucosa ahora (mg/dL)</label><input id="ej-glu" class="inp-yellow" type="number" inputmode="numeric" oninput="evaluarHoyEj()"></div>
+        <div class="field-group"><label>Cetonas (mmol/L)</label><input id="ej-cet" class="inp-yellow" type="number" step="0.1" inputmode="decimal" oninput="evaluarHoyEj()"></div>
+        <label class="cb-lbl"><input type="checkbox" id="ej-h24" class="cb-inp" onchange="evaluarHoyEj()"> Hipoglucemia grave en 24 h</label>
+        <label class="cb-lbl"><input type="checkbox" id="ej-mal" class="cb-inp" onchange="evaluarHoyEj()"> Se siente mal hoy</label>
+      </div>
+      <div id="ej-hoy" style="margin-top:10px"></div>
     </div>
   </div>
   <div id="ej-result" style="display:none"></div>
@@ -1640,6 +1652,7 @@ function cargarDatosEnFormularios(){
     if(p.hc.exfis) setVal('hc-exfis', p.hc.exfis);
   }
 
+  cargarEj(p);
   // ── Ejercicio: cargar PA y FC desde última HC ──
   if(p.hc){
     if(p.hc.pas) setVal('ej-pas', p.hc.pas);
@@ -1992,6 +2005,7 @@ function medsDietaEj(){
   s=s.toLowerCase();
   return {hipo:/insulina|glargina|degludec|detemir|\bnph\b|lispro|aspart|glulisina|glibenclamida|glimepirida|gliclazida|glipizida|repaglinida/.test(s),
     obes:/semaglutida|tirzepatida|liraglutida|dulaglutida|mounjaro|ozempic|wegovy|saxenda/.test(s),
+    isglt:/gliflozina|jardiance|forxiga|xigduo|invokana/.test(s),
     beta:!!(m.tBB||x.tBB)||/(carvedil|bisoprol|metoprol|atenol|nebivol|propranol)ol/.test(s),
     ras:!!(m.tRAS||x.tRAS)||/sart[aá]n|(enala|lisino|capto|rami|perindo)pril/.test(s), arm:!!(m.tEspi||x.tEspi)||/espironolactona|finerenona|eplerenona/.test(s)};
 }
@@ -2054,6 +2068,128 @@ function calcCalorico(comp){
   return {getFinal,protG,choG,fatG,fibra,choPct,fatPct};
 }
 
+// ==================== EJERCICIO EN DM2: ESSA 2026 (Cox ER et al. J Sci Med Sport 2026, doi 10.1016/j.jsams.2026.11.008) ====================
+// Dosis de la tabla 2 y efectos del texto. '—' = la ESSA no encontró evidencia suficiente para recomendar dosis.
+const ESSA_DOSIS={
+  glucemia:{n:'HbA1c',a:'3 días/sem · 90–200 min/sem · moderada a alta',h:'3 días/sem · 4 × 4 min fuertes con 2–3 min suaves',f:'2–3 días/sem · 1–3 × 10–12 · 5–9 ejercicios',m:'5–7 días/sem · 30 min (Ba Duan Jin)',
+    e:'Aeróbico −0,5%, combinado −0,5% y mente-cuerpo −0,6% (certeza alta). Fuerza sola −0,3%: no alcanza el umbral clínico de 0,5%. HIIT −0,6% (certeza muy baja).'},
+  presion:{n:'Presión arterial',a:'3–5 días/sem · 60–300 min/sem · moderada a alta',h:'—',f:'2–3 días/sem · 2–3 × 8–12 · 5–8 ejercicios',m:'—',
+    e:'PAS: aeróbico −5 mmHg, fuerza −5 mmHg, combinado −3 mmHg (certeza moderada).'},
+  perdida:{n:'Peso',a:'3–5 días/sem · 135–300 min/sem · moderada a alta',h:'—',f:'2–4 días/sem · 2–3 × 8–12 · 7–11 ejercicios',m:'4–7 días/sem · 60 min (tai chi)',
+    e:'El ejercicio solo no logra una pérdida de peso clínicamente relevante: sumar plan nutricional y, si hay indicación, fármaco.'},
+  central:{n:'Grasa abdominal',a:'3–5 días/sem · 150–300 min/sem · moderada a alta',h:'—',f:'2–4 días/sem · 2–3 × 8–12 · 7–10 ejercicios',m:'—',
+    e:'Fuerza: cintura −2,0 cm. Aeróbico: reducción pequeña de grasa visceral.'},
+  cardio:{n:'Capacidad aeróbica',a:'3 días/sem · 150–240 min/sem · moderada',h:'3 días/sem · 6 × 1 min con 1 min suave, o 4 × 4 min con 3 min suaves',f:'4 días/sem · 3 × 8–10 · 8 ejercicios',m:'—',
+    e:'VO₂pico: HIIT +5,1 mL/kg/min (certeza alta); aeróbico continuo +3,4 (certeza baja).'},
+  fuerza:{n:'Fuerza muscular',a:'—',h:'—',f:'2 días/sem · 3 × 8–10 · 8 ejercicios · 1 min de descanso',m:'—',
+    e:'Mejora la fuerza de brazos y piernas (certeza muy baja). Masa magra +0,7 kg.'},
+  animo:{n:'Calidad de vida y ánimo',a:'3 días/sem · 90 min/sem · caminata moderada',h:'—',f:'3 días/sem · 2 × 8–12 · 8 ejercicios',m:'5 días/sem · 30 min (Ba Duan Jin)',
+    e:'Aeróbico y fuerza mejoran la calidad de vida física; mente-cuerpo reduce depresión y ansiedad (certeza baja).'}
+};
+let EJ_ULT=null;   // última prescripción calculada: la usa la hoja del paciente
+
+// Datos de ejercicio propios de cada paciente (antes quedaban los del paciente anterior)
+const EJ_CAMPOS=['obj','beta','compl','nivel'];
+function guardarEj(){
+  if(CURRENT_PT){ CURRENT_PT._ej={}; EJ_CAMPOS.forEach(k=>CURRENT_PT._ej[k]=V('ej-'+k)); saveDB(); }
+  calcEjercicio();
+}
+function cargarEj(p){
+  const g=p._ej||{}, af={sedentario:'sedentario',bajo:'bajo',moderado:'moderado',alto:'activo'}[p.actfis]||'sedentario';
+  const def={obj:'integral',beta:'no',compl:'no',nivel:af};
+  EJ_CAMPOS.forEach(k=>{ document.getElementById('ej-'+k).value=g[k]||def[k]; });
+  ['ej-glu','ej-cet'].forEach(id=>document.getElementById(id).value='');
+  ['ej-h24','ej-mal'].forEach(id=>document.getElementById(id).checked=false);
+}
+
+function tablaEssa(p,objEj,hiitNo,obeso){
+  const sel=objEj==='integral'?['glucemia'].concat(p.hta?['presion']:[],obeso?['central']:[]):[objEj];
+  const nd='<span style="color:var(--muted)">Sin evidencia suficiente</span>', c=x=>x==='—'?nd:x;
+  const fila=k=>{ const q=ESSA_DOSIS[k]; return `<tr><td><b>${q.n}</b></td><td>${c(q.a)}</td><td>${q.h==='—'?nd:hiitNo?'<b>No por ahora:</b> '+hiitNo:q.h}</td><td>${c(q.f)}</td><td>${c(q.m)}</td></tr><tr><td colspan="5" style="background:var(--green3)"><b>Efecto esperado:</b> ${q.e}</td></tr>`; };
+  const cab='<tr><th>Objetivo</th><th>Aeróbico continuo</th><th>Intervalos (HIIT)</th><th>Fuerza</th><th>Mente-cuerpo</th></tr>';
+  const t=ks=>`<div style="overflow-x:auto"><table class="tbl" style="min-width:640px">${cab}${ks.map(fila).join('')}</table></div>`;
+  const resto=Object.keys(ESSA_DOSIS).filter(k=>!sel.includes(k));
+  return `<div class="card" id="ej-essa"><div class="card-head"><div class="card-title">Dosis en DM2 según el objetivo (ESSA 2026)</div></div><div class="card-body">
+    ${t(sel)}
+    <details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;font-weight:700">Ver los demás objetivos</summary><div style="margin-top:8px">${t(resto)}</div></details>
+    <div class="interp-box"><b>Cómo usarla:</b> combinar aeróbico y fuerza; no pasar más de 2 días seguidos sin ejercicio. La meta semanal sigue siendo ≥150 min (ADA 2027): los mínimos menores de la tabla sirven como primer escalón. Mente-cuerpo es un complemento.<br>
+    <b>Lectura crítica:</b> la ESSA califica la certeza con GRADE y no asigna grados A, B, C o E. Son ensayos cortos, la mayoría de 8 a 36 semanas.</div>
+  </div></div>`;
+}
+
+// Control antes de la sesión de hoy
+function evaluarHoyEj(){
+  const el=document.getElementById('ej-hoy'); if(!el) return;
+  const r=EJ_ULT||{}, g=N('ej-glu'), ct=N('ej-cet'), h=document.getElementById('ej-h24').checked, mal=document.getElementById('ej-mal').checked;
+  const no=[], ojo=[];
+  if(r.alto) no.push('PA ≥180/110 mmHg.');
+  if(h) no.push('Hipoglucemia grave en las últimas 24 h.');
+  if(mal) no.push('Se siente mal o tiene síntomas nuevos: valorar antes.'+(r.dm?(r.isglt?' Usa iSGLT2: medir cetonas aunque la glucosa sea normal.':(g>=250&&!(ct>0)?' Medir cetonas.':'')):''));
+  if(ct>=1.5) no.push('Cetonas ≥1,5 mmol/L: descartar cetoacidosis.');
+  if(g>0&&g<72) no.push('Glucosa '+g+' mg/dL: tratar la hipoglucemia con 15 g de azúcar, repetir en 15 min y no iniciar hasta corregirla.');
+  else if(g>0&&g<90&&r.hipo) ojo.push('Glucosa '+g+' mg/dL con insulina o secretagogo: tomar 15 g de carbohidrato y volver a medir antes de empezar.');
+  if(g>=250&&!(ct>=1.5)){
+    if(ct>0) ojo.push('Glucosa '+g+' mg/dL con cetonas '+String(ct).replace('.',',')+' mmol/L: puede hacer ejercicio leve a moderado solo si se siente bien; hidratar y volver a medir.');
+    else if(!mal) no.push('Glucosa '+g+' mg/dL: medir cetonas antes de decidir.');
+  }
+  if(!no.length&&r.dm&&r.hipo&&!(g>0)) ojo.push('Usa insulina o secretagogo: falta la glucosa de hoy.');
+  const nada=!(g>0)&&!(ct>0)&&!h&&!mal&&!r.alto;
+  const [bg,bd,col,t]=no.length?['#fef2f2','#fecaca','#991b1b','🛑 No iniciar ahora']:ojo.length?['#fffbeb','#fde68a','#92400e','⚠ Con precaución']:nada?['#f8fafc','#e2e8f0','#475569','Complete los datos de hoy']:['#f0fdf4','#bbf7d0','#166534','✅ Puede iniciar la sesión'];
+  el.innerHTML=`<div style="background:${bg};border:1px solid ${bd};color:${col};border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.6"><b>${t}</b>${no.concat(ojo).map(x=>'<br>• '+x).join('')}</div>`;
+}
+
+// ---------- Hoja del paciente (una página, lenguaje sencillo, sin medicamentos) ----------
+function hojaEjercicioHTML(){
+  const r=EJ_ULT, p=CURRENT_PT, li=a=>a.map(x=>'<div style="margin:0 0 3pt 0">• '+x+'</div>').join('');
+  const h=t=>'<div style="font-weight:bold;color:#3F8FA3;font-size:11.5pt;margin:7pt 0 3pt">'+t+'</div>';
+  const td='border:1px solid #C9D3DA;padding:4pt 6pt;vertical-align:top;', th=td+'background:#13192A;color:#ffffff;font-weight:bold;text-align:left;';
+  const esf=r.suave||r.rpe||!r.vig?'Debe poder hablar, pero no cantar.':'Debe poder decir frases cortas, pero no cantar.';
+  const fuerza=r.pie?['Levantar los brazos con botellas de agua, sentado','Remo sentado con banda elástica','Doblar los codos con botellas de agua, sentado','Extender los brazos hacia adelante con banda, sentado']
+    :['Sentarse y levantarse de una silla firme','Flexiones de brazos contra la pared','Remo con banda elástica','Levantar botellas de agua hasta los hombros',r.np||r.edad>=65?'Subir talones, agarrado de una mesa':'Subir y bajar los talones','Levantar la pierna hacia el costado, agarrado de una mesa'].concat(r.rdp?[]:['Acostado boca arriba, levantar la cadera']);
+  const aer=r.pie?'Bicicleta de brazos o movimientos de brazos, sentado. No camine como ejercicio hasta que cierre la herida':r.bajoImp?'Caminar en plano, bicicleta estática o natación':r.eap?'Caminar hasta que empiece el dolor de pierna, descansar y volver a caminar':'Caminata rápida, bicicleta o baile';
+  const no=['Se siente mal, con fiebre, mareo o debilidad.'];
+  if(r.dm) no.push('Su glucosa está en menos de '+(r.hipo?'90: coma una fruta o algo con 15 g de azúcar y mida otra vez':'70: tome azúcar y mida otra vez')+'.','Su glucosa está en 250 o más: consulte antes de empezar.','Ayer u hoy tuvo una baja de azúcar en la que necesitó ayuda.');
+  no.push('Su presión está en 180/110 o más.'); if(r.ic) no.push('Subió de peso de golpe, tiene más hinchazón o le falta el aire.');
+  const pare=['Dolor u opresión en el pecho, falta de aire fuerte, desmayo o palpitaciones: pare y acuda a emergencia.'];
+  if(r.dm) pare.push('Sudor frío, temblor o confusión: pare y tome azúcar. Si no mejora en 15 minutos, acuda.'); if(r.dm) pare.push('Cambio brusco de la vista: pare y acuda.');
+  const cuida=[]; if(r.dm) cuida.push('Use medias y zapatos cómodos. Revise sus pies todos los días.');
+  if(r.hipo) cuida.push('Lleve azúcar. El azúcar puede bajar hasta 12 horas después del ejercicio.');
+  cuida.push(r.liq?'Respete la cantidad de líquidos que le indicó su médico.':'Tome agua antes y después.','No aguante la respiración al hacer fuerza.');
+  if(r.osteo) cuida.push('No doble la espalda hacia adelante con peso ni haga abdominales.');
+  if(r.dm) cuida.push('El mejor momento es después de comer. No pase más de 2 días seguidos sin ejercicio.');
+  const dias=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+  return '<div style="font-size:10pt;line-height:1.3;color:#111">'+
+    '<div style="text-align:center;font-weight:bold;font-size:14pt;color:#13192A;margin-bottom:5pt">Mi plan de ejercicio</div>'+
+    '<div style="border-bottom:1px solid #C9D3DA;padding-bottom:4pt"><b>Paciente:</b> '+esc(p.nombre)+' &nbsp;&nbsp; <b>Edad:</b> '+(edadPaciente(p)||'—')+' &nbsp;&nbsp; <b>Fecha:</b> '+hoyDMY()+'</div>'+
+    (r.alto?'<div style="border:2px solid #C0392B;color:#C0392B;font-weight:bold;padding:5pt;margin-top:6pt">Empiece solo cuando su presión esté controlada y su médico le avise.</div>':'')+
+    h('Qué debo hacer')+
+    '<table width="100%" style="border-collapse:collapse;width:100%;font-size:9.5pt"><tr><td style="'+th+'width:22%">Ejercicio</td><td style="'+th+'width:20%">Días</td><td style="'+th+'width:25%">Cuánto</td><td style="'+th+'">Cómo</td></tr>'+
+    '<tr><td style="'+td+'"><b>'+(r.pie?'Activar el corazón':'Caminar o similar')+'</b></td><td style="'+td+'">'+r.a.replace('/sem',' por semana')+'</td><td style="'+td+'">'+r.t.replace(/\s*\(.*\)/,'').replace(/, de preferencia.*/,'')+'</td><td style="'+td+'">'+aer+'. '+esf+'</td></tr>'+
+    '<tr><td style="'+td+'"><b>Fuerza</b></td><td style="'+td+'">2 a 3 días por semana, dejando un día de descanso</td><td style="'+td+'">'+r.s.replace(' × ',' de ').replace(' rep',' repeticiones')+'</td><td style="'+td+'">'+(r.suave?'Peso liviano, sin esfuerzo fuerte.':'Las últimas repeticiones deben costarle, sin dolor.')+'</td></tr>'+
+    (r.eq&&!r.pie?'<tr><td style="'+td+'"><b>Equilibrio</b></td><td style="'+td+'">2 a 3 días por semana</td><td style="'+td+'">10 minutos</td><td style="'+td+'">Caminar en línea recta junto a una pared, o tai chi.</td></tr>':'')+
+    '<tr><td style="'+td+'"><b>Menos silla</b></td><td style="'+td+'">Todos los días</td><td style="'+td+'">2 a 5 minutos cada media hora</td><td style="'+td+'">'+(r.pie?'Mueva los brazos y el tronco.':'Levántese y muévase.')+'</td></tr></table>'+
+    h('Cómo empezar')+'<div>'+(r.novato?'Semanas 1 a 4: 10 a 15 minutos por sesión, 3 a 5 días. Desde la semana 5: sume 5 minutos cada semana hasta llegar a la meta.':'Semanas 1 a 4: 20 a 30 minutos. Desde la semana 5: aumente poco a poco hasta llegar a la meta.')+' Puede dividirlo en bloques de 10 minutos.</div>'+
+    '<table width="100%" style="border-collapse:collapse;width:100%;font-size:9.5pt"><tr><td style="width:50%;vertical-align:top;padding:0 8pt 0 0">'+h('Ejercicios de fuerza en casa')+li(fuerza)+h('Cuídese')+li(cuida)+
+    '</td><td style="width:50%;vertical-align:top;padding:0 0 0 8pt">'+h('No haga ejercicio hoy si')+li(no)+h('Pare de inmediato si')+li(pare)+'</td></tr></table>'+
+    h('Mi registro: marque con una X')+
+    '<table width="100%" style="border-collapse:collapse;width:100%;font-size:9pt;text-align:center"><tr><td style="'+th+'width:16%">Semana</td>'+dias.map(d=>'<td width="12%" style="'+th+'text-align:center;width:12%">'+d+'</td>').join('')+'</tr>'+
+    [1,2,3,4].map(n=>'<tr><td style="'+td+'text-align:left">'+n+'</td>'+dias.map(()=>'<td style="'+td+'">&nbsp;</td>').join('')+'</tr>').join('')+'</table></div>';
+}
+function prepararHojaEj(){
+  if(!CURRENT_PT){ alert('Seleccione un paciente primero.'); return false; }
+  calcEjercicio(); return !!EJ_ULT;
+}
+function imprimirHojaEj(){
+  if(!prepararHojaEj()) return;
+  abrirImpresion('<div class="pr-page" style="padding:11mm 14mm;font-family:Arial,Helvetica,sans-serif;box-sizing:border-box;display:flex;flex-direction:column">'+
+    '<div class="rx-head"><div class="rx-logo"><img src="'+LOGO_DO+'"><div>PROCEL</div></div><div><div class="rx-dr">Dr. José Procel</div><div class="rx-esp">Medicina Familiar · Diabetes y Obesidad</div><div class="rx-dir">Trinidad Tobago y Brasil, Loja, Ecuador</div></div></div><div class="rx-line"></div>'+
+    hojaEjercicioHTML()+'</div>','portrait','<button onclick="descargarHojaEj()">⬇ Word</button>');
+}
+function descargarHojaEj(){
+  if(!prepararHojaEj()) return;
+  descargarDoc('<html><head><meta charset="utf-8"><style>@page{size:21cm 29.7cm;margin:0.9cm 1.4cm}body{font-family:Arial,sans-serif}td,p,div{margin-top:0;margin-bottom:0}td{font-size:8.5pt}</style></head><body>'+hojaEjercicioHTML().replace(/font-size:(9\.5|10|9)pt/g,'font-size:8.5pt').replace(/padding:4pt 6pt/g,'padding:1pt 5pt').replace(/margin:0 0 3pt 0/g,'margin:0 0 1pt 0').replace(/margin:7pt 0 3pt/g,'margin:4pt 0 1pt')+'</body></html>','Plan_ejercicio_'+nombreArchivo(CURRENT_PT.nombre)+'.doc');
+}
+
 function calcEjercicio(){
   // ADA 2027 sección 5 (rec. 5.32 a 5.37 y texto) · ISH 2026 figura 5 · zonas de FC de reserva según ACSM
   const p=CURRENT_PT||{}, md=medsDietaEj();
@@ -2066,10 +2202,12 @@ function calcEjercicio(){
   const alto=pas>=180||pad>=110, noCtrl=pas>=160||pad>=100;
   const fcMax=220-edad, fcRes=fcMax-fcRep, z=f=>Math.round(fcRep+f*fcRes);
   const fml=z(0.40), fmh=z(0.59), fvl=z(0.60), fvh=z(0.85);
-  const vigoroso=!novato&&!rdp&&!na&&!noCtrl&&!pie;       // solo si no hay motivo para limitar la intensidad
+  const cv=!!(d.ecva||d.ic||nv.eap), mayor=edad>=65;
+  const vigoroso=!novato&&!rdp&&!na&&!noCtrl&&!pie&&!cv;       // solo si no hay motivo para limitar la intensidad
+  const hiitNo=pie?'lesión en el pie':rdp?'retinopatía de riesgo':na?'neuropatía autonómica':noCtrl?'PA sin controlar':cv?'enfermedad cardiovascular; solo supervisado':novato?'poco entrenado; evaluación previa y progresar':'';
 
   const alertas=[];
-  if(alto) alertas.push('🛑 <b>PA '+pas+'/'+(pad||'–')+':</b> no iniciar ejercicio hoy. Controlar primero la PA (umbral de práctica habitual; ISH y ADA no fijan una cifra).');
+  if(alto) alertas.push('🛑 <b>PA '+pas+'/'+(pad||'–')+':</b> no iniciar ejercicio hoy. Controlar primero la PA (umbral ≥180/110: ESSA 2026).');
   else if(noCtrl) alertas.push('⚠ <b>PA '+pas+'/'+(pad||'–')+':</b> solo aeróbico leve a moderado; sin HIIT ni cargas altas hasta controlarla. Evitar contener la respiración al hacer fuerza.');
   if(pie) alertas.push('🛑 <b>Lesión o Charcot en el pie:</b> solo ejercicio sin apoyo (bicicleta de brazos, ejercicios en silla) hasta que cierre.');
   if(rdp) alertas.push('⚠ <b>Retinopatía proliferativa o no proliferativa grave:</b> no prescribir ejercicio vigoroso ni fuerza intensa (riesgo de hemorragia vítrea o desprendimiento); valoración por oftalmología antes.');
@@ -2078,7 +2216,16 @@ function calcEjercicio(){
   if(np) alertas.push('ℹ <b>Neuropatía periférica:</b> calzado adecuado y revisión diaria de los pies. La caminata moderada está permitida.');
   if(beta) alertas.push('ℹ <b>Betabloqueador:</b> la FC no sirve de guía; usar esfuerzo percibido (RPE).');
   if(!fcReg&&!beta&&!na) alertas.push('ℹ FC de reposo no registrada: zonas calculadas con 70 lpm.');
-  if(md.obes) alertas.push('ℹ <b>Fármaco para obesidad:</b> priorizar la fuerza para conservar masa magra (ADA 2027, rec. 5.37, grado C).');
+  if(md.obes) alertas.push('ℹ <b>Fármaco para obesidad:</b> priorizar la fuerza para conservar masa magra (ADA 2027, rec. 5.37, grado C; ESSA 2026).');
+  if(d.ecva) alertas.push('⚠ <b>Enfermedad cardiovascular:</b> la isquemia puede ser silenciosa (fatiga, disnea, dolor de mandíbula). Intervalos de alta intensidad solo supervisados.');
+  if(d.ic) alertas.push('⚠ <b>Insuficiencia cardíaca:</b> pesar antes de cada sesión; no iniciar si hay ganancia brusca o descompensación. Si hay disnea, la fuerza se tolera mejor que el aeróbico.');
+  if(nv.eap) alertas.push('ℹ <b>Enfermedad arterial periférica:</b> caminar hasta que empiece el dolor, descansar y reanudar. Si es grave o hay herida, fuerza en silla.');
+  if(p.osteoporosis) alertas.push('ℹ <b>Osteoporosis:</b> fuerza progresiva y equilibrio; caminar solo no basta. Evitar flexión de columna y, si hay neuropatía o riesgo de caída, el impacto.');
+  if(p.artritis) alertas.push('ℹ <b>Artrosis:</b> fortalecer primero alrededor de la articulación y luego sumar caminata; bajo impacto.');
+  if(p.sarco||mayor) alertas.push('ℹ <b>'+(p.sarco?'Sarcopenia':'65 años o más')+':</b> si hay fragilidad, orden sugerido: fuerza, luego equilibrio y al final aeróbico.');
+  if(p.hd) alertas.push('ℹ <b>Diálisis:</b> entre sesiones o en las primeras 2 h de la diálisis.');
+  if(d.mialgia) alertas.push('ℹ <b>Mialgia por estatina:</b> ajustar la carga a la tolerancia; si hay debilidad intensa u orina oscura, descartar rabdomiólisis.');
+  if(dm&&md.hipo) alertas.push('ℹ <b>Insulina o secretagogo:</b> no entrenar en el pico de la insulina rápida (cerca de 1 a 2 h tras el análogo). Si coincide, valorar reducir el bolo previo.');
 
   const rpe=beta||na, iMod=rpe?'Borg 12–13 de 20 (RPE 3–4/10: puede hablar, no cantar)':`FC ${fml}–${fmh} lpm (moderada)`, iVig=rpe?'Borg 14–17 de 20 (RPE 5–7/10)':`FC ${fvl}–${fvh} lpm (vigorosa)`;
   const dias=hta?'5–7 días/sem':'5 días/sem';
@@ -2088,6 +2235,9 @@ function calcEjercicio(){
     glucemia:{a:hta?'5–7 días/sem':'5–6 días/sem',i:iMod,t:'30–45 min, de preferencia después de comer',tp:'Caminata rápida, bicicleta estática'},
     perdida:{a:dias,i:iMod,t:'40–60 min (200–300 min/sem para sostener el peso)',tp:'Aeróbico continuo'+(vigoroso?' + intervalos progresivos':'')},
     fuerza:{a:dias,i:iMod,t:'30 min',tp:'Caminata, bicicleta'},
+    presion:{a:dias,i:iMod,t:'30–45 min',tp:'Caminata rápida, bicicleta'},
+    central:{a:dias,i:iMod,t:'30–60 min (150–300 min/sem)',tp:'Caminata rápida, bicicleta'},
+    animo:{a:'3–5 días/sem',i:iMod,t:'30–45 min',tp:'Caminata, de preferencia en grupo'},
     cardio:vigoroso?{a:'3–5 días/sem',i:iVig,t:'25–40 min (≥75 min/sem)',tp:'Trote, natación, ciclismo'}:{a:dias,i:iMod,t:'30–45 min',tp:'Caminar, nadar, ciclismo'},
   };
   const fitt=fittMap[objEj]||fittMap.integral;
@@ -2097,6 +2247,9 @@ function calcEjercicio(){
     :{i:'60–75% 1RM (RPE 5–7/10)',s:'2–3 series × 8–15 rep'};
   const prog=novato?'Semanas 1–4: 10–15 min por sesión, 3 a 5 días. Semanas 5–12: sumar 5 min por semana hasta la meta.'
     :'Semanas 1–4: 20–30 min. Semanas 5–12: aumentar cerca de 10% por semana hasta la meta.';
+  EJ_ULT={a:fitt.a,t:fitt.t,s:fz.s,alto,pie,rdp,np,rpe,dm,hipo:dm&&md.hipo,isglt:md.isglt,edad,novato,suave:noCtrl||rdp||na,vig:vigoroso&&objEj==='cardio',eq:mayor||np,
+    ic:!!d.ic,liq:!!(d.ic||p.hd||p.icc_cardiaca),eap:!!nv.eap,osteo:!!p.osteoporosis,bajoImp:!!(p.artritis||p.lumbalgia||p.ar)};
+  evaluarHoyEj();
   const el=document.getElementById('ej-result');
   el.style.display='block';
   el.innerHTML=`
@@ -2121,13 +2274,14 @@ function calcEjercicio(){
           <b>Si no llega a la meta:</b> cualquier cantidad ayuda; puede sumarse en bloques de 5 a 10 min (ACC/AHA 2026, clase 2a).<br>
           <b>Sedentarismo:</b> interrumpir el tiempo sentado cada 30 min con 2 a 5 min de movimiento.
           ${edad>=65||np?'<br><b>Equilibrio y flexibilidad:</b> 2–3 veces/sem (tai chi, yoga, marcha en línea, estiramientos).':''}
-          ${dm&&md.hipo?'<br><b>Usa insulina o secretagogo:</b> medir glucosa antes; si es <90 mg/dL, tomar carbohidrato antes de empezar (15 g como punto de partida) o ajustar la dosis. Llevar azúcar. La hipoglucemia puede aparecer horas después.':''}
+          ${dm&&md.hipo?'<br><b>Usa insulina o secretagogo:</b> medir glucosa antes; si es <90 mg/dL, tomar carbohidrato antes de empezar (15 g como punto de partida) o ajustar la dosis. Llevar azúcar. La hipoglucemia puede aparecer hasta 12 h después.':''}
           ${dm&&!md.hipo?'<br><b>Glucosa:</b> sin insulina ni secretagogo registrados no se exige una glucosa mínima antes del ejercicio; verificar la medicación.':''}
           ${dm?'<br><b>Glucosa ≥250 mg/dL sin explicación:</b> medir cetonas; si son ≥1,5 mmol/L, no hacer ejercicio.':''}
         </div>
-        <div style="font-size:11px;color:var(--muted);margin-top:8px">Fuentes: ADA 2027 sección 5 · ISH 2026 · ACC/AHA 2026 prevención primaria · zonas de FC y % 1RM: ACSM.</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:8px">Fuentes: ADA 2027 sección 5 · ESSA 2026 (DM2) · ISH 2026 · ACC/AHA 2026 prevención primaria · zonas de FC y % 1RM: ACSM.</div>
       </div>
-    </div>`;
+    </div>
+    ${dm?tablaEssa(p,objEj,hiitNo,!!(d.obeso||p.obesidad)):''}`;
 }
 
 // ==================== SEMÁFORO GLOBAL ====================
@@ -5307,7 +5461,8 @@ function recoPorDefecto(p){
   if(p.hta||p.erc) r.push('Cocinar sin sal añadida; evitar embutidos, enlatados y cubitos.');
   if(p.mafld) r.push('Cero alcohol y ultraprocesados.');
   if(p.dislipi) r.push('Evitar frituras y grasas de cerdo; pescado 2 veces por semana.');
-  r.push('Caminata a paso rápido 30 minutos, 5 días por semana, y ejercicios de fuerza 2 días por semana.');
+  const nvr=p._nvRes||{};
+  r.push(nvr.ulcera||nvr.charcot||p._ej?.compl==='pie'?'Ejercicio sentado, con los brazos, sin apoyar el pie lesionado hasta que cierre.':'Caminata a paso rápido 30 minutos, 5 días por semana, y ejercicios de fuerza 2 días por semana.');
   r.push('No suspender la medicación sin consultar.');
   return r.join(' ');
 }
